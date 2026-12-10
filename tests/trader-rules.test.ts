@@ -92,9 +92,10 @@ describe("validateAction (code-enforced rules)", () => {
     expect(validateAction(reply({ max_hold_minutes: 240 }), price, at("15:30"), flat, ATR)).toMatchObject({ ok: true, maxHoldMinutes: 25 });
   });
 
-  it("one position, 3 trades a day, daily stop, disabled, gate failed", () => {
+  it("one position, 10 trades a day, daily stop, disabled, gate failed", () => {
     expect(validateAction(reply({}), price, at("10:00"), { ...flat, open: openTrade() }, ATR)).toMatchObject({ ok: false, reason: "already in a position" });
-    expect(validateAction(reply({}), price, at("10:00"), { ...flat, tradesToday: 3 }, ATR)).toMatchObject({ ok: false, reason: expect.stringMatching(/3 trades/) });
+    expect(validateAction(reply({}), price, at("10:00"), { ...flat, tradesToday: 9 }, ATR)).toMatchObject({ ok: true });
+    expect(validateAction(reply({}), price, at("10:00"), { ...flat, tradesToday: 10 }, ATR)).toMatchObject({ ok: false, reason: expect.stringMatching(/10 trades/) });
     const losers = [{ side: "long" as const, pl: -10, exitAt: "a" }, { side: "short" as const, pl: -5, exitAt: "b" }];
     expect(validateAction(reply({}), price, at("10:00"), { ...flat, closedToday: losers, tradesToday: 2 }, ATR)).toMatchObject({ ok: false, reason: expect.stringMatching(/2 losing trades/) });
     expect(validateAction(reply({}), price, at("10:00"), { ...flat, enabled: false }, ATR)).toMatchObject({ ok: false, reason: "trading disabled" });

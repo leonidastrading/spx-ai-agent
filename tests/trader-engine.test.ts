@@ -270,10 +270,10 @@ describe("trader engine, one morning (v4 rules)", () => {
     deps.ready.trader = true;
   });
 
-  it("flat with no entry possible (3 trades used), the model isn't called", async () => {
+  it("flat with no entry possible (10 trades used), the model isn't called", async () => {
     await ts.saveTraderSettings({ enabled: true, model: "claude-sonnet-5-5", effort: "medium" });
     const [v2] = (await ts.listVersions()).slice(-1);
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 10; i++) {
       const d = await ts.logDecision({ versionId: v2.id, slot: `2024-03-11 10:4${i}x`, phase: "intraday", newsOk: true, serverTs: now.toISOString(), inputsHash: null, inputs: null, reply: null, replyText: null, status: "accepted", reason: null, modelServed: null, usage: null, costUsd: null, dataOk: true });
       const t = await ts.createTrade({ versionId: v2.id, decisionId: d!, date: S.date, side: "long", qty: 1, refPrice: 440, stopInitial: 439, stop: 439, target: 441, maxHoldMinutes: 30, confidence: 60, catalyst: "none", clientOrderId: `limit-${i}` });
       await ts.updateTrade(t.id, { status: "closed", entryPrice: 440, entryAt: now.toISOString(), exitPrice: 440.5, exitAt: now.toISOString() });
@@ -281,7 +281,7 @@ describe("trader engine, one morning (v4 rules)", () => {
     const calls = modelCalls;
     await tick("10:45");
     expect(modelCalls).toBe(calls);
-    expect((await decisions()).at(-1)).toMatchObject({ slot: "2024-03-11 10:45", status: "no_action", reason: "no action possible: 3 trades already today" });
+    expect((await decisions()).at(-1)).toMatchObject({ slot: "2024-03-11 10:45", status: "no_action", reason: "no action possible: 10 trades already today" });
   });
 
   it("heartbeat every tick; off-hours ticks do nothing", async () => {
