@@ -11,7 +11,8 @@ export const TRADER = {
   /** v4: dollars lost if the stop is hit (before slippage). Shares = this ÷ stop distance, capped at maxNotional. */
   riskPerTrade: 50,
   maxNotional: 20_000,
-  maxTradesPerDay: 3,
+  /** v6: 10 (v1–v5: 3). The daily loss stop and the consecutive-loss stop still end a bad day early. */
+  maxTradesPerDay: 10,
   /** Server-clock ET times. */
   firstEntry: "09:35",
   lastEntry: "15:30",
@@ -41,8 +42,6 @@ export const TRADER = {
    * (v4 required 55 at any reward-to-risk, which an honest estimate almost never clears: no trades.)
    */
   minEdgePoints: 0,
-  /** v5: what the prompt asks for on a normal session (the hard limit is maxTradesPerDay). */
-  targetTradesPerDay: 2,
   minHoldMinutes: 5,
   /** Slippage assumed for "net" results: $ per share, each way. */
   slippagePerShare: 0.01,
@@ -59,7 +58,7 @@ export const TRADER = {
   missedCyclesAlert: 3,
   /** Random-entry baseline: simulated trades per real trade. */
   randomSimsPerTrade: 20,
-  /** Decision gate (v4: 100 trades and 40 trading days, about ten weeks at two trades a day). */
+  /** Decision gate (v4: 100 trades and 40 trading days). */
   gateMinTrades: 100,
   gateMinTradingDays: 40,
   /** VWAP-side rule baseline (scoring only): at each decision slot while flat, long above VWAP, short below. */

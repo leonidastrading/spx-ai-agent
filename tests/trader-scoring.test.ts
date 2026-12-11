@@ -91,8 +91,9 @@ describe("VWAP-side rule (same limits, sizing and stops as the trader)", () => {
   // Earlier day's 15-min bars with a $2 range: ATR 2, so the rule's stop is $2 (1× ATR) and size $50 ÷ $2 = 25.
   const prior15 = fifteenMinute(day(() => 400, 1, "2024-03-08"), "2024-03-08").map((b) => ({ ...b, h: 401, l: 399 }));
 
-  it("rising day: long above VWAP, at most 3 trades, never overlapping", () => {
-    const trades = vwapRuleDay(day((i) => 400 + i * 0.1), D, prior15);
+  it("rising day: long above VWAP, up to the version's daily limit, never overlapping", () => {
+    expect(vwapRuleDay(day((i) => 400 + i * 0.1), D, prior15).length).toBeGreaterThan(3); // v6: up to 10
+    const trades = vwapRuleDay(day((i) => 400 + i * 0.1), D, prior15, 3); // v1–v5's limit
     expect(trades.length).toBe(3);
     expect(trades.every((x) => x.side === "long" && x.reason === "target")).toBe(true);
     expect(trades[0].qty).toBe(25); // later trades re-size as today's own 15-min bars join the ATR

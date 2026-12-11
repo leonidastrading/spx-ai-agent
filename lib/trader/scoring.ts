@@ -254,7 +254,7 @@ export interface RuleTrade {
  * limit vwapRule.holdMinutes, $riskPerTrade sizing, breakeven move, at most maxTradesPerDay, and the same daily stop.
  * `prior15` are earlier days' 15-min bars (ascending) so the ATR is ready at 09:35.
  */
-export function vwapRuleDay(day: Bar[], date: string, prior15: Bar[]): RuleTrade[] {
+export function vwapRuleDay(day: Bar[], date: string, prior15: Bar[], maxTrades: number = TRADER.maxTradesPerDay): RuleTrade[] {
   const out: RuleTrade[] = [];
   if (!day.length) return out;
   const day15 = fifteenMinute(day, date);
@@ -264,7 +264,7 @@ export function vwapRuleDay(day: Bar[], date: string, prior15: Bar[]): RuleTrade
   let freeFrom = first;
   let losses = 0;
   let dayPl = 0;
-  for (let t = first; t <= last && out.length < TRADER.maxTradesPerDay; t += step) {
+  for (let t = first; t <= last && out.length < maxTrades; t += step) {
     if (t < freeFrom) continue;
     if (losses >= TRADER.maxConsecutiveLosses || -dayPl >= TRADER.dailyLossFraction * TRADER.notional) break;
     const done = day.filter((b) => Date.parse(b.ts) + 60000 <= t);

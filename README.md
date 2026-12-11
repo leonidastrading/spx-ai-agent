@@ -161,7 +161,7 @@ instead of data.
 The goal is an honest yes/no after about three months. It is not a trading system. Every rule below is enforced
 by code (`config/trader.ts`, `lib/trader/rules.ts`), never by the model.
 
-- **Limits.** QQQ shares only. One position at a time, at most 3 trades a day. No entries before 09:35 or after
+- **Limits.** QQQ shares only. One position at a time, at most 10 trades a day (v1–v5: 3). No entries before 09:35 or after
   15:30 ET, and everything is flat by 15:55. No new entries after 2 losing trades in a row, or after a day's loss of
   $150.
 - **Size and stops (v4).** Every trade risks $50 at its stop: shares = $50 ÷ stop distance, at most $20,000 of
@@ -177,8 +177,9 @@ by code (`config/trader.ts`, `lib/trader/rules.ts`), never by the model.
   chose, stop distance ÷ (stop + target distance): 50% at 1:1, 40% at 1.5:1, 33% at 2:1. (v4 required 55% at any
   reward-to-risk. An honest estimate almost never clears that at 1:1 or wider, so v4 took no trades.) The scoring
   page checks calibration: entries put at 45% should reach the target first about 45% of the time.
-- **Trades per day (v5).** The prompt asks for about 2 trades on a normal session (at most 3), taking the best
-  setups the day offers rather than waiting for a perfect one, and never a trade without a specific reason.
+- **Trades per day (v6).** No quota: the prompt asks for every setup with positive expected value, one position at
+  a time, up to 10 a day. The daily loss stop ($150) and the stop after 2 losers in a row still end a bad day early.
+  v5 asked for about 2 a day with a limit of 3, and reached the limit on 4 of its first 5 trading days.
 - **Loop.** A scheduler calls `GET /api/cron/trader` every minute from 09:00 to 16:00 ET. Each tick does the
   following, in order:
   - takes a lease, so ticks never overlap;
@@ -238,7 +239,7 @@ by code (`config/trader.ts`, `lib/trader/rules.ts`), never by the model.
   - breakdowns by confidence, time of day, direction, catalyst and exit;
   - a "3× hypothetical" (a calculation only);
   - LLM cost per day and per trade.
-- **Decision gate.** After 100 trades **and** 40 trading days (about ten weeks at two trades a day), the version
+- **Decision gate.** After 100 trades **and** 40 trading days (at least 40 trading days, however fast the trades come), the version
   gets Pass only if all four hold:
   - net expectancy is above 0;
   - it is above the 95th percentile of random entries;

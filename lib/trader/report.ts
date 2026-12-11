@@ -39,11 +39,11 @@ export async function qqqBarsByDate(dates: string[]): Promise<Map<string, Bar[]>
 }
 
 /** The VWAP rule on each date, with the ATR warmed up on the previous recorded day(s). */
-export function vwapRuleOver(bars: Map<string, Bar[]>, dates: string[]): RuleTrade[] {
+export function vwapRuleOver(bars: Map<string, Bar[]>, dates: string[], maxTrades?: number): RuleTrade[] {
   const sorted = [...bars.keys()].sort();
   return dates.flatMap((d) => {
     const prior = sorted.filter((x) => x < d).slice(-2).flatMap((x) => fifteenMinute(bars.get(x) ?? [], x));
-    return vwapRuleDay(bars.get(d) ?? [], d, prior);
+    return vwapRuleDay(bars.get(d) ?? [], d, prior, maxTrades);
   });
 }
 
@@ -68,14 +68,16 @@ export async function versionReport(version: ts.Version): Promise<VersionReport>
   const dates = days.map((d) => d.date);
   // The day before each date too, so the VWAP rule's 15-min ATR is ready at the first slot.
   const bars = await qqqBarsByDate([...new Set(dates.flatMap((d) => [prevWeekday(d), d]))]);
-  const spec = (await ts.versionSpec(version.id).catch(() => null)) as { rules?: { breakevenAtR?: number } } | null;
+  const spec = (await ts.versionSpec(version.id).catch(() => null)) as { rules?: { breakevenAtR?: number; maxTradesPerDay?: number } } | null;
   const breakeven = typeof spec?.rules?.breakevenAtR === "number";
+  // The VWAP rule gets the same daily trade limit as the version it's compared with (3 before v6).
+  const maxTrades = typeof spec?.rules?.maxTradesPerDay === "number" ? spec.rules.maxTradesPerDay : 3;
 
   const gross = trades.map(grossPl);
   const net = trades.map((t) => grossPl(t) - slippage(t.qty));
   const bh = buyAndHold(bars, dates);
   const rb = randomBaseline(trades, bars, { breakeven });
-  const rule = vwapRuleOver(bars, dates);
+  const rule = vwapRuleOver(bars, dates, maxTrades);
   const ruleNet = stats(rule.map((t) => t.net));
   const netStats = stats(net);
   const bhNet = stats(bh.map((d) => d.net));
