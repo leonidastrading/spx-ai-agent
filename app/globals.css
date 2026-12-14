@@ -12,6 +12,8 @@
   --skip: #b42318;
   --pos: #067647;
   --neg: #b42318;
+  --chart-gain: #2a78d6;
+  --chart-loss: #c8331f;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -29,6 +31,8 @@
     --skip: #f2706b;
     --pos: #4cc38a;
     --neg: #f2706b;
+  --chart-gain: #3987e5;
+  --chart-loss: #e5574a;
     color-scheme: dark;
   }
 }
@@ -46,6 +50,8 @@
   --skip: #f2706b;
   --pos: #4cc38a;
   --neg: #f2706b;
+  --chart-gain: #3987e5;
+  --chart-loss: #e5574a;
   color-scheme: dark;
 }
 
@@ -116,3 +122,14 @@ a.button { display: inline-block; text-decoration: none; color: inherit; backgro
 .field input[type="checkbox"] { width: auto; margin: 0; }
 .toggle { justify-content: flex-start; }
 .notice { border-color: var(--series-1); }
+
+/* P/L stat tiles and chart layout (trader page) */
+.stats { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); margin-bottom: 14px; }
+.stat { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.stat .k { font-size: 12px; color: var(--text-secondary); }
+.stat .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat .s { font-size: 12px; color: var(--text-muted); }
+.charts2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); margin-top: 14px; }
+.chart .tip { z-index: 2; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
