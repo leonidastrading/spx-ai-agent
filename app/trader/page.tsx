@@ -1,9 +1,10 @@
 import Link from "next/link";
 import PaperAccount from "@/components/PaperAccount";
+import { EquityChart, PlBars } from "@/components/PnlCharts";
 import SetupNotice from "@/components/SetupNotice";
 import { TRADER } from "@/config/trader";
 import * as store from "@/lib/db";
-import { dailyResults } from "@/lib/trader/daily";
+import { BREAKEVEN_USD, closedTrades, dailyResults, equityCurve, plByPeriod, tradeStats } from "@/lib/trader/daily";
 import { versionHash } from "@/lib/trader/prompt";
 import * as ts from "@/lib/trader/store";
 import { toEt } from "@/lib/time";
@@ -34,6 +35,17 @@ export default async function TraderPage() {
     ts.costByDayAllVersions(),
   ]);
   const history = dailyResults(everyTrade, costs);
+  const closed = closedTrades(everyTrade);
+  const stats = tradeStats(closed);
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const monthName = (ym: string) => `${MON[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+  const equity = equityCurve(closed).map((p) => ({
+    ...p,
+    label: `${MON[Number(p.date.slice(5, 7)) - 1]} ${Number(p.date.slice(8, 10))} ${hhmm(p.exitAt)}`,
+  }));
+  const dailyBars = plByPeriod(closed, "day").map((b) => ({ ...b, label: b.key.slice(5), note: b.key === today ? "today, so far" : undefined }));
+  const months = plByPeriod(closed, "month");
+  const monthlyBars = months.map((b) => ({ ...b, label: monthName(b.key).slice(0, 3), note: b.key === today.slice(0, 7) ? "month so far" : undefined }));
   const vNum = new Map(versions.map((v) => [v.id, v.number]));
   const vLabel = (ids: number[]) => ids.map((id) => `v${vNum.get(id) ?? "?"}`).join(", ");
   const todays = decisions.filter((d) => d.slot.startsWith(today));
@@ -114,6 +126,42 @@ export default async function TraderPage() {
 
       <section className="card">
         <h2>All days</h2>
+        <div className="stats">
+          <div className="stat"><div className="k">Net P/L</div><div className={`v ${plCls(stats.net)}`}>{money(stats.net)}</div><div className="s">{stats.closed} closed trades</div></div>
+          <div className="stat">
+            <div className="k">Accuracy</div>
+            <div className="v">{stats.accuracy === null ? "—" : `${Math.round(stats.accuracy * 100)}%`}</div>
+            <div className="s">{stats.wins} W · {stats.losses} L · {stats.breakevens} BE</div>
+          </div>
+          <div className="stat"><div className="k">Average trade</div><div className={`v ${plCls(stats.avgTrade)}`}>{money(stats.avgTrade)}</div><div className="s">all closed, BE included</div></div>
+          <div className="stat"><div className="k">Average winner</div><div className={`v ${plCls(stats.avgWinner)}`}>{money(stats.avgWinner)}</div><div className="s">{stats.wins} trades</div></div>
+          <div className="stat"><div className="k">Average loser</div><div className={`v ${plCls(stats.avgLoser)}`}>{money(stats.avgLoser)}</div><div className="s">{stats.losses} trades</div></div>
+        </div>
+        <EquityChart title="Equity curve (net, every closed trade)" points={equity} />
+        <div className="charts2">
+          <PlBars title="Daily P/L (net)" bars={dailyBars} />
+          <PlBars title="Monthly P/L (net)" bars={monthlyBars} total={stats.net} />
+        </div>
+        <div className="legend">
+          <span><i style={{ background: "var(--chart-gain)" }} />gain</span>
+          <span><i style={{ background: "var(--chart-loss)" }} />loss</span>
+        </div>
+        <details className="small">
+          <summary>Monthly table</summary>
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Month</th><th className="num">Trades</th><th className="num">P/L (net)</th></tr></thead>
+              <tbody>
+                {[...months].reverse().map((m) => (
+                  <tr key={m.key}><td>{monthName(m.key)}</td><td className="num">{m.trades}</td><td className={`num ${plCls(m.net)}`}>{money(m.net)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+        <p className="small secondary">
+          A trade within ±${BREAKEVEN_USD.toFixed(0)} net of zero (0.1R) is a breakeven (BE): it counts toward the average trade but is neither a win nor a loss, so accuracy is wins ÷ (wins + losses).
+        </p>
         <p className="small secondary">
           Every day of every version, newest first. Net is after ${TRADER.slippagePerShare.toFixed(2)}/share slippage each way, as on the scoring page; P/L counts closed trades only.
           LLM cost is shown beside it, not subtracted.
@@ -121,7 +169,7 @@ export default async function TraderPage() {
         <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>Date (ET)</th><th>Version</th><th className="num">Trades</th><th className="num">W / L</th><th className="num">P/L (gross)</th><th className="num">P/L (net)</th><th className="num">LLM cost</th></tr>
+              <tr><th>Date (ET)</th><th>Version</th><th className="num">Trades</th><th className="num">W / L / BE</th><th className="num">P/L (gross)</th><th className="num">P/L (net)</th><th className="num">LLM cost</th></tr>
             </thead>
             <tbody>
               {history.days.map((d) => (
@@ -129,7 +177,7 @@ export default async function TraderPage() {
                   <td>{d.date}{d.date === today ? <span className="muted small"> today, so far</span> : null}</td>
                   <td className="small">{vLabel(d.versionIds)}</td>
                   <td className="num">{d.closed}{d.filled > d.closed ? <span className="muted small"> +{d.filled - d.closed} open</span> : null}</td>
-                  <td className="num">{d.wins} / {d.losses}</td>
+                  <td className="num">{d.wins} / {d.losses} / {d.breakevens}</td>
                   <td className={`num ${plCls(d.gross)}`}>{money(d.gross)}</td>
                   <td className={`num ${plCls(d.net)}`}>{money(d.net)}</td>
                   <td className="num small">{money(d.llmCost)}</td>
@@ -144,7 +192,7 @@ export default async function TraderPage() {
                   <th className="small">{history.totals.tradingDays} trading days</th>
                   <th className="num">{history.totals.closed}</th>
                   <th className="num">
-                    {history.totals.wins} / {history.totals.losses}
+                    {history.totals.wins} / {history.totals.losses} / {history.totals.breakevens}
                     {history.totals.winRate !== null ? <span className="muted small"> ({Math.round(history.totals.winRate * 100)}%)</span> : null}
                   </th>
                   <th className={`num ${plCls(history.totals.gross)}`}>{money(history.totals.gross)}</th>
