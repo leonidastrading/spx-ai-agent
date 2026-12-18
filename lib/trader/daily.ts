@@ -37,6 +37,8 @@ export interface DayResult {
   filled: number;
   /** Filled trades that have also exited (P/L is counted for these only). */
   closed: number;
+  /** Shares across filled trades (for the average size per trade). */
+  shares: number;
   wins: number;
   losses: number;
   /** Closed trades within ±BREAKEVEN_USD net: neither wins nor losses. */
@@ -52,6 +54,8 @@ export interface DailyTotals {
   tradingDays: number;
   filled: number;
   closed: number;
+  /** Shares across filled trades. */
+  shares: number;
   wins: number;
   losses: number;
   breakevens: number;
@@ -78,7 +82,7 @@ export function dailyResults(
   const day = (date: string) => {
     let d = byDate.get(date);
     if (!d) {
-      d = { date, versionIds: [], filled: 0, closed: 0, wins: 0, losses: 0, breakevens: 0, gross: 0, net: 0, llmCost: 0, trades: [] };
+      d = { date, versionIds: [], filled: 0, closed: 0, shares: 0, wins: 0, losses: 0, breakevens: 0, gross: 0, net: 0, llmCost: 0, trades: [] };
       byDate.set(date, d);
     }
     return d;
@@ -93,6 +97,7 @@ export function dailyResults(
     addVersion(d, t.versionId);
     if (t.entryPrice === null) continue;
     d.filled++;
+    d.shares += t.qty;
     if (t.exitPrice === null) continue;
     d.closed++;
     const g = grossPl({ side: t.side, qty: t.qty, entryPrice: t.entryPrice, exitPrice: t.exitPrice });
@@ -135,6 +140,7 @@ export function dailyResults(
       tradingDays: traded.length,
       filled: sum((d) => d.filled),
       closed,
+      shares: sum((d) => d.shares),
       wins,
       losses,
       breakevens,
@@ -147,6 +153,9 @@ export function dailyResults(
     },
   };
 }
+
+/** Average shares per filled trade, or null with none. */
+export const avgShares = (x: { shares: number; filled: number }) => (x.filled ? x.shares / x.filled : null);
 
 export interface ClosedTrade {
   id: number;

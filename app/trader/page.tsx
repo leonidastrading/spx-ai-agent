@@ -4,7 +4,7 @@ import { EquityChart, PlBars } from "@/components/PnlCharts";
 import SetupNotice from "@/components/SetupNotice";
 import { TRADER } from "@/config/trader";
 import * as store from "@/lib/db";
-import { BREAKEVEN_USD, closedTrades, dailyResults, equityCurve, plByPeriod, tradeStats } from "@/lib/trader/daily";
+import { avgShares, BREAKEVEN_USD, closedTrades, dailyResults, equityCurve, plByPeriod, tradeStats } from "@/lib/trader/daily";
 import { versionHash } from "@/lib/trader/prompt";
 import * as ts from "@/lib/trader/store";
 import { toEt } from "@/lib/time";
@@ -15,6 +15,7 @@ export const runtime = "nodejs";
 
 const hhmm = (iso: string | null) => (iso ? toEt(new Date(iso)).hhmm : "—");
 const money = (x: number | null) => (x === null ? "—" : `${x < 0 ? "−" : ""}$${Math.abs(x).toFixed(2)}`);
+const shares = (x: number | null) => (x === null ? "—" : x.toFixed(0));
 const plCls = (x: number | null) => (x === null || x === 0 ? "" : x > 0 ? "pos" : "neg");
 
 export default async function TraderPage() {
@@ -128,6 +129,7 @@ export default async function TraderPage() {
         <h2>All days</h2>
         <div className="stats">
           <div className="stat"><div className="k">Net P/L</div><div className={`v ${plCls(stats.net)}`}>{money(stats.net)}</div><div className="s">{stats.closed} closed trades</div></div>
+          <div className="stat"><div className="k">Average shares</div><div className="v">{shares(avgShares(history.totals))}</div><div className="s">per filled trade</div></div>
           <div className="stat">
             <div className="k">Accuracy</div>
             <div className="v">{stats.accuracy === null ? "—" : `${Math.round(stats.accuracy * 100)}%`}</div>
@@ -169,7 +171,7 @@ export default async function TraderPage() {
         <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>Date (ET)</th><th>Version</th><th className="num">Trades</th><th className="num">W / L / BE</th><th className="num">P/L (gross)</th><th className="num">P/L (net)</th><th className="num">LLM cost</th></tr>
+              <tr><th>Date (ET)</th><th>Version</th><th className="num">Trades</th><th className="num">Avg shares</th><th className="num">W / L / BE</th><th className="num">P/L (gross)</th><th className="num">P/L (net)</th><th className="num">LLM cost</th></tr>
             </thead>
             <tbody>
               {history.days.map((d) => (
@@ -177,13 +179,14 @@ export default async function TraderPage() {
                   <td>{d.date}{d.date === today ? <span className="muted small"> today, so far</span> : null}</td>
                   <td className="small">{vLabel(d.versionIds)}</td>
                   <td className="num">{d.closed}{d.filled > d.closed ? <span className="muted small"> +{d.filled - d.closed} open</span> : null}</td>
+                  <td className="num">{shares(avgShares(d))}</td>
                   <td className="num">{d.wins} / {d.losses} / {d.breakevens}</td>
                   <td className={`num ${plCls(d.gross)}`}>{money(d.gross)}</td>
                   <td className={`num ${plCls(d.net)}`}>{money(d.net)}</td>
                   <td className="num small">{money(d.llmCost)}</td>
                 </tr>
               ))}
-              {history.days.length === 0 && <tr><td colSpan={7} className="muted">No trading days yet.</td></tr>}
+              {history.days.length === 0 && <tr><td colSpan={8} className="muted">No trading days yet.</td></tr>}
             </tbody>
             {history.days.length > 0 && (
               <tfoot>
@@ -191,6 +194,7 @@ export default async function TraderPage() {
                   <th>Total</th>
                   <th className="small">{history.totals.tradingDays} trading days</th>
                   <th className="num">{history.totals.closed}</th>
+                  <th className="num">{shares(avgShares(history.totals))}</th>
                   <th className="num">
                     {history.totals.wins} / {history.totals.losses} / {history.totals.breakevens}
                     {history.totals.winRate !== null ? <span className="muted small"> ({Math.round(history.totals.winRate * 100)}%)</span> : null}

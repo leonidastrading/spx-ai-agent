@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BREAKEVEN_USD, closedTrades, dailyResults, equityCurve, outcomeOf, plByPeriod, tradeStats, type DailyTrade } from "@/lib/trader/daily";
+import { avgShares, BREAKEVEN_USD, closedTrades, dailyResults, equityCurve, outcomeOf, plByPeriod, tradeStats, type DailyTrade } from "@/lib/trader/daily";
 
 const t = (p: Partial<DailyTrade> & Pick<DailyTrade, "id" | "date">): DailyTrade => ({
   versionId: 3, side: "long", qty: 15, entryPrice: 600, exitPrice: 601, status: "closed", ...p,
@@ -40,17 +40,23 @@ describe("trader daily results", () => {
 
   it("totals over every day", () => {
     expect(totals).toMatchObject({
-      days: 4, tradingDays: 2, filled: 4, closed: 3, wins: 1, losses: 2, breakevens: 0,
+      days: 4, tradingDays: 2, filled: 4, closed: 3, shares: 60, wins: 1, losses: 2, breakevens: 0,
       gross: 2.85, net: 1.95, llmCost: 3.67,
       bestDay: { date: "2026-11-19", net: 14.4 }, worstDay: { date: "2026-11-20", net: -12.45 },
     });
     expect(totals.winRate).toBeCloseTo(1 / 3, 6);
   });
 
+  it("average shares per filled trade", () => {
+    expect(avgShares(totals)).toBe(15);
+    expect(days[1].shares).toBe(30);
+    expect(avgShares(days[3])).toBeNull();
+  });
+
   it("is empty without data", () => {
     expect(dailyResults([], [])).toEqual({
       days: [],
-      totals: { days: 0, tradingDays: 0, filled: 0, closed: 0, wins: 0, losses: 0, breakevens: 0, winRate: null, gross: 0, net: 0, llmCost: 0, bestDay: null, worstDay: null },
+      totals: { days: 0, tradingDays: 0, filled: 0, closed: 0, shares: 0, wins: 0, losses: 0, breakevens: 0, winRate: null, gross: 0, net: 0, llmCost: 0, bestDay: null, worstDay: null },
     });
   });
 
